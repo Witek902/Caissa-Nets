@@ -35,7 +35,7 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 | eval-ml-8-152B-spsa | 2026-09-19 (`34082cc`) | 2.0 | last layer SPSA-tuned (231 params, 108K games) | +5.97 ± 2.73 | +6.09 ± 3.21 |
 | eval-ml-11a-100B-spsa-transplant | 2026-10-17 (`8d2454c`) | | stage-3 fine-tune of eval-ml-8 + the SPSA tune "transplanted" | +3.47 ± 2.00 | +0.98 ± 1.25 |
 | eval-ml-14-q16-80B-spsa-transplant | 2026-11-13 (`3125ca7`) | | output buckets split by queens, head-only fine-tune of eval-ml-11a + the SPSA transplant | +1.40 ± 1.08 | +1.35 ± 1.28 |
-| eval-ti-2-120B-permuted | not the default (branch `threat-inputs`), added 2026-11-21 | | first threat-input net, from scratch in 2 stages, no SPSA | | |
+| eval-ti-2-120B-permuted | 2026-11-21 (`e9ede5e`, branch `threat-inputs`) | | first threat-input net, from scratch in 2 stages, no SPSA | +2.65 ± 1.71 | +14.68 ± 5.22 |
 
 ## Details
 
@@ -167,4 +167,8 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 - Before release testing: the stage-2 80B checkpoint (before the anneal) scored +43.61 ± 12.37 against master
   2.0.21 (`8563a46`) at 10k nodes in a local fastchess match (1682 games, UHO_Lichess_4852_v1). With this net
   the branch at `ab62cfd` was 22.0% slower than master (MinGW `make bmi2`, bench depth 12, 1,683,433 vs
-  2,160,059 nps); `7e27d18` (+1.49%) and `c5d8d77` (+1.17%) sped it up since. No SPRT results recorded yet.
+  2,160,059 nps); `7e27d18` (+1.49%) and `c5d8d77` (+1.17%) sped it up since.
+- Branch `threat-inputs` with this net vs master with eval-ml-14-q16-80B-spsa-transplant: UHO STC +2.65 ± 1.71
+  (https://furybench.com/test/8077/), UHO LTC +14.68 ± 5.22 (https://furybench.com/test/8078/), endgames STC
+  +5.18 ± 2.40 (https://furybench.com/test/8080/), DFRC STC +1.23 ± 0.99 (https://furybench.com/test/8079/).
+- Default net since Caissa `e9ede5e` (2026-11-21, version 2.0.22, branch `threat-inputs`).
