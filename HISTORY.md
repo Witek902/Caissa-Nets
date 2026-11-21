@@ -35,7 +35,7 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 | eval-ml-8-152B-spsa | 2026-09-19 (`34082cc`) | 2.0 | last layer SPSA-tuned (231 params, 108K games) | +5.97 ± 2.73 | +6.09 ± 3.21 |
 | eval-ml-11a-100B-spsa-transplant | 2026-10-17 (`8d2454c`) | | stage-3 fine-tune of eval-ml-8 + the SPSA tune "transplanted" | +3.47 ± 2.00 | +0.98 ± 1.25 |
 | eval-ml-14-q16-80B-spsa-transplant | 2026-11-13 (`3125ca7`) | | output buckets split by queens, head-only fine-tune of eval-ml-11a + the SPSA transplant | +1.40 ± 1.08 | +1.35 ± 1.28 |
-| eval-ti-2-120B-permuted | 2026-11-21 (`e9ede5e`, branch `threat-inputs`) | | first threat-input net, from scratch in 2 stages, no SPSA | +2.65 ± 1.71 | +14.68 ± 5.22 |
+| eval-ti-2-120B-permuted | 2026-11-21 (`6443f60`) | | first threat-input net, from scratch in 2 stages, no SPSA | +2.65 ± 1.71 | +14.68 ± 5.22 |
 
 ## Details
 
@@ -146,7 +146,7 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
   perspective; kings are neither attackers nor victims, pawns attack only pawns, knights and rooks, bishops and
   rooks do not attack queens, a pair of same-type pieces is counted once). Their int8 weights fill a separate
   threat accumulator per perspective, added to the piece accumulator before the pairwise activation. Accumulator
-  width 768 (eval-ml-14: 1536), net format 18, 84.2 MB. Caissa branch `threat-inputs` (from `4ea280e`), not merged.
+  width 768 (eval-ml-14: 1536), net format 18, 84.2 MB. Caissa branch `threat-inputs` (from `4ea280e`), merged into master.
 - Trained from scratch, data as eval-ml-11a (2849 files, 21.0B positions). Threat weights clipped to ±127/255
   with quantization-aware training, no weight decay, initialised N(0, 0.005).
 - Stage 1 (eval-ti-1): `trainCudaNetwork --LR 1e-3 --endLR 5e-6 --startLambda 0.9 --endLambda 0.5
@@ -171,4 +171,4 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 - Branch `threat-inputs` with this net vs master with eval-ml-14-q16-80B-spsa-transplant: UHO STC +2.65 ± 1.71
   (https://furybench.com/test/8077/), UHO LTC +14.68 ± 5.22 (https://furybench.com/test/8078/), endgames STC
   +5.18 ± 2.40 (https://furybench.com/test/8080/), DFRC STC +1.23 ± 0.99 (https://furybench.com/test/8079/).
-- Default net since Caissa `e9ede5e` (2026-11-21, version 2.0.22, branch `threat-inputs`).
+- Default net since Caissa `6443f60` (2026-11-21, version 2.0.22).
