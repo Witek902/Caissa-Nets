@@ -17,7 +17,7 @@ Names format: usually `eval-<run>-<positions>B`, where the number is the trainin
 | eval-ml-5-200B-permuted, eval-ml-6-160B | `(32x768 -> 1024)x2 -> pairwise CReLU -> 16 -> 32 -> 1`, 8 output buckets at every head layer | 14 |
 | eval-ml-8-152B-*, eval-ml-11a-100B-spsa-transplant | `(32x768 -> 1536)x2 -> pairwise CReLU -> 16 -> 32 -> 1` | 15 |
 | eval-ml-14-q16-80B-spsa-transplant | same, 16 output buckets: 8 by piece count x any queen on the board | 17 |
-| eval-ti-2-120B-permuted | `(32x768 -> 768)x2` piece accumulators + `(60144 threats -> 768)x2` int8 threat accumulators, summed `-> pairwise CReLU -> 16 -> 32 -> 1`, 16 output buckets as above | 18 |
+| eval-ti-2-120B-permuted, eval-ti-3-100B-permuted | `(32x768 -> 768)x2` piece accumulators + `(60144 threats -> 768)x2` int8 threat accumulators, summed `-> pairwise CReLU -> 16 -> 32 -> 1`, 16 output buckets as above | 18 |
 
 ## Summary
 
@@ -36,6 +36,7 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 | eval-ml-11a-100B-spsa-transplant | 2026-10-17 (`8d2454c`) | | stage-3 fine-tune of eval-ml-8 + the SPSA tune "transplanted" | +3.47 ± 2.00 | +0.98 ± 1.25 |
 | eval-ml-14-q16-80B-spsa-transplant | 2026-11-13 (`3125ca7`) | | output buckets split by queens, head-only fine-tune of eval-ml-11a + the SPSA transplant | +1.40 ± 1.08 | +1.35 ± 1.28 |
 | eval-ti-2-120B-permuted | 2026-11-21 (`6443f60`) | | first threat-input net, from scratch in 2 stages, no SPSA | +2.65 ± 1.71 | +14.68 ± 5.22 |
+| eval-ti-3-100B-permuted | | | stage-3 continuation of eval-ti-2, 100B at low LR with slightly more data | +2.04 ± 1.43 | |
 
 ## Details
 
@@ -172,3 +173,24 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
   (https://furybench.com/test/8077/), UHO LTC +14.68 ± 5.22 (https://furybench.com/test/8078/), endgames STC
   +5.18 ± 2.40 (https://furybench.com/test/8080/), DFRC STC +1.23 ± 0.99 (https://furybench.com/test/8079/).
 - Default net since Caissa `6443f60` (2026-11-21, version 2.0.22).
+
+### eval-ti-3-100B-permuted
+- Same architecture and net format (18) as eval-ti-2-120B-permuted, 84.2 MB.
+- Stage 3 (eval-ti-3): `trainCudaNetwork --resume eval-ti-2/eval-ti-2-120B.ckpt --restartSchedule --LR 2.5e-5
+  --endLR 2.5e-6 --startLambda 0 --endLambda 0 --trainingLength 100 --iterations 47700 --bucketLeak 0.5 --name
+  eval-ti-3`. Float weights, factorizer and Adam moments carried over from the eval-ti-2 120B checkpoint, position
+  count reset, 50-iteration warmup, cosine LR over 100B; seed 12345, batch 32768, AdamW 0.9 / 0.999, FT weight
+  decay 0.0025, FT weight range 5. Trainer build 2.0.22 of 2026-11-22 00:37 (master was at `f5b4b27`, whose
+  trainer code is the same as `6443f60`'s; the exact build commit is unverified). RTX 5070, 2.34M positions/s,
+  11.9 h. The 100B checkpoint was used.
+- Data: 2860 files, 21.27B positions: eval-ti-2's 2849 files plus 11 selfplay files from 2026-12-04 (0.26B
+  positions; randomBalanced, DFRC, DFRC_UHO, UHO_Lichess_4852_v1 and unbalanced-material openings).
+- Validation RMSE 0.11935 at the start -> 0.11913 (the validation set changed with the data, so the numbers do not
+  compare with eval-ti-2's); training RMSE 0.21711 -> 0.21689; the quantized-net validation subset did not move
+  (0.12491 -> 0.12490).
+- Permuted with `utils permuteNet` (command not recorded). Bench 5911420 with or without permutation.
+- SHA-256 `9938c01334a68a500293337f0f789799e019a5a7e9521c03b665d584bb558428` (the permuted file the SPRTs used;
+  unpermuted trainer output `c687103f7a408adb0453107216a75792ed0812e8a46274244ac85f0336eb053c`).
+- Caissa master `f5b4b27` with this net vs the same commit with eval-ti-2-120B-permuted: UHO STC +2.04 ± 1.43
+  (https://furybench.com/test/8142/), endgames STC +3.02 ± 1.76 (https://furybench.com/test/8192/), DFRC STC
+  +2.40 ± 1.59 (https://furybench.com/test/8148/). No LTC test.
