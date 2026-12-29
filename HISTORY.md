@@ -18,6 +18,7 @@ Names format: usually `eval-<run>-<positions>B`, where the number is the trainin
 | eval-ml-8-152B-*, eval-ml-11a-100B-spsa-transplant | `(32x768 -> 1536)x2 -> pairwise CReLU -> 16 -> 32 -> 1` | 15 |
 | eval-ml-14-q16-80B-spsa-transplant | same, 16 output buckets: 8 by piece count x any queen on the board | 17 |
 | eval-ti-2-120B-permuted, eval-ti-3-100B-permuted | `(32x768 -> 768)x2` piece accumulators + `(60144 threats -> 768)x2` int8 threat accumulators, summed `-> pairwise CReLU -> 16 -> 32 -> 1`, 16 output buckets as above | 18 |
+| eval-tipp-1-95B-permuted | same, 59808 threats + 4560 pawn pairs in the int8 threat accumulators | 19 |
 
 ## Summary
 
@@ -36,7 +37,8 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 | eval-ml-11a-100B-spsa-transplant | 2026-10-17 (`8d2454c`) | | stage-3 fine-tune of eval-ml-8 + the SPSA tune "transplanted" | +3.47 ± 2.00 | +0.98 ± 1.25 |
 | eval-ml-14-q16-80B-spsa-transplant | 2026-11-13 (`3125ca7`) | | output buckets split by queens, head-only fine-tune of eval-ml-11a + the SPSA transplant | +1.40 ± 1.08 | +1.35 ± 1.28 |
 | eval-ti-2-120B-permuted | 2026-11-21 (`6443f60`) | | first threat-input net, from scratch in 2 stages, no SPSA | +2.65 ± 1.71 | +14.68 ± 5.22 |
-| eval-ti-3-100B-permuted | | | stage-3 continuation of eval-ti-2, 100B at low LR with slightly more data | +2.04 ± 1.43 | |
+| eval-ti-3-100B-permuted | 2026-12-19 (`db54070`) | | stage-3 continuation of eval-ti-2, 100B at low LR with slightly more data | +2.04 ± 1.43 | |
+| eval-tipp-1-95B-permuted | 2026-12-29 (`c8641b3`) | | first net with pawn-pair inputs, eval-ti-3 converted + 95B at low LR, same data | +5.01 ± 2.47 | +9.85 ± 3.81 |
 
 ## Details
 
@@ -194,3 +196,33 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 - Caissa master `f5b4b27` with this net vs the same commit with eval-ti-2-120B-permuted: UHO STC +2.04 ± 1.43
   (https://furybench.com/test/8142/), endgames STC +3.02 ± 1.76 (https://furybench.com/test/8192/), DFRC STC
   +2.40 ± 1.59 (https://furybench.com/test/8148/). No LTC test.
+- Default net since Caissa `db54070` (2026-12-19, version 2.0.23).
+
+### eval-tipp-1-95B-permuted
+- First net with pawn-pair inputs: one feature per pair of pawns of any colors on the same or adjacent files (4,560
+  rows, 1,488 of them reachable). They replace the pawn-attacks-pawn threats (60,144 -> 59,808 threat rows) and share
+  the int8 threat weight block and the threat accumulators. Net format 19, 87.4 MB. Caissa branch
+  `pawn-pair-inputs` (from `db54070`).
+- Start: `eval-ti-3-100B.ckpt` converted from format 18 to 19 without loss (scratch script): each pawn-attacks-pawn
+  row and its Adam moments copied to its pawn pair, all other pairs zero. The converted net gives the same bench as
+  the original (5911420).
+- Stage 4 (eval-tipp-1): `trainCudaNetwork --resume eval-ti-3-100B-v19.ckpt --restartSchedule --LR 2.5e-5 --endLR
+  2.5e-6 --startLambda 0 --endLambda 0 --trainingLength 120 --iterations 57240 --bucketLeak 0.5 --name eval-tipp-1`.
+  Position count reset, 50-iteration warmup, cosine LR over 120B; stopped after 95B at LR 4.8e-6, the 95B checkpoint
+  was used. Seed 12345, batch 32768, AdamW 0.9 / 0.999, FT weight decay 0.0025, FT weight range 5, factorizer on.
+  Trainer build 2.0.23 of 2026-12-28 01:36, from the working tree later committed as `231d50c`, with a checkpoint
+  every 5B positions instead of 10B. RTX 5070, 2.16M positions/s, 12.2 h.
+- Data: the same 2860 files as eval-ti-3.
+- Validation RMSE 0.11926 (mean of the first 1B) -> 0.11850 (mean of 90-95B); eval-ti-3 had 0.11915 at the same
+  position count, on the same validation set.
+- Permuted with `utils permuteNet --net eval-tipp-1-95B.pnn --maxPositions 2500000` on sprt10.epd.bin, sprt15.bin,
+  sprt17.bin, sprt14.epd.bin and selfplay_2f966e8c_DFRC_UHO_15kn_003.dat: live 4-input L1 groups 53.8% -> 41.4% per
+  evaluation, 0 mismatches on 100,000 positions. Bench 6049890 with or without permutation.
+- SHA-256 `22d919d93bf23d77dee053f7e2cf688ea05fa0fe7d29da291741f3001dd711ca` (the permuted file uploaded for the SPRTs;
+  unpermuted trainer output `31b74a0c34f97b9399987991104093b9fb099f49639606d0f446e9a4e57641e5`).
+- Pawn pairs made Caissa slower than `db54070` by 4.6% ± 2.6 on game positions and 5.7% in bench (MinGW `make bmi2`,
+  converted eval-ti-3 net, identical searches).
+- Caissa `231d50c` with this net vs master `db54070` with eval-ti-3-100B-permuted: UHO STC +5.01 ± 2.47
+  (https://furybench.com/test/8328/), UHO LTC +9.85 ± 3.81 (https://furybench.com/test/8333/). The gain includes the
+  95B positions of extra training. Not tested on the endgame and DFRC books.
+- Default net since Caissa `c8641b3` (2026-12-29, version 2.0.24).
