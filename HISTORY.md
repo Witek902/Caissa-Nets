@@ -38,7 +38,7 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 | eval-ml-14-q16-80B-spsa-transplant | 2026-11-13 (`3125ca7`) | | output buckets split by queens, head-only fine-tune of eval-ml-11a + the SPSA transplant | +1.40 ± 1.08 | +1.35 ± 1.28 |
 | eval-ti-2-120B-permuted | 2026-11-21 (`6443f60`) | | first threat-input net, from scratch in 2 stages, no SPSA | +2.65 ± 1.71 | +14.68 ± 5.22 |
 | eval-ti-3-100B-permuted | 2026-12-19 (`db54070`) | | stage-3 continuation of eval-ti-2, 100B at low LR with slightly more data | +2.04 ± 1.43 | |
-| eval-tipp-1-95B-permuted | 2026-12-29 (`c8641b3`) | | first net with pawn-pair inputs, eval-ti-3 converted + 95B at low LR, same data | +5.01 ± 2.47 | +9.85 ± 3.81 |
+| eval-tipp-1-95B-permuted | 2026-12-29 (`bb687cc`) | | first net with pawn-pair inputs, eval-ti-3 converted + 95B at low LR, same data | +5.01 ± 2.47 | +9.85 ± 3.81 |
 
 ## Details
 
@@ -225,4 +225,4 @@ Elo is against the previous master net, from the SPRTs quoted in the Caissa comm
 - Caissa `231d50c` with this net vs master `db54070` with eval-ti-3-100B-permuted: UHO STC +5.01 ± 2.47
   (https://furybench.com/test/8328/), UHO LTC +9.85 ± 3.81 (https://furybench.com/test/8333/). The gain includes the
   95B positions of extra training. Not tested on the endgame and DFRC books.
-- Default net since Caissa `c8641b3` (2026-12-29, version 2.0.24).
+- Default net since Caissa `bb687cc` (2026-12-29, version 2.0.24).
